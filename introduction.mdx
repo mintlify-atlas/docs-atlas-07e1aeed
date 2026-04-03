@@ -1,0 +1,78 @@
+---
+title: Introduction
+description: Nano ID is a tiny, secure, URL-friendly unique string ID generator for JavaScript.
+---
+
+Nano ID is a minimal, dependency-free library for generating unique string IDs in JavaScript. It produces compact, URL-safe identifiers backed by a hardware random generator, making it suitable for use in databases, URLs, session tokens, and any context requiring a collision-resistant unique key.
+
+```js
+import { nanoid } from 'nanoid'
+
+model.id = nanoid() //=> "V1StGXR8_Z5jdHi6B-myT"
+```
+
+## Why Nano ID?
+
+Nano ID gives you a collision probability comparable to UUID v4 (126 random bits vs. 122) in a significantly smaller package and with a shorter output string. The default alphabet (`A-Za-z0-9_-`) encodes more entropy per character than the hex-only UUID alphabet, reducing the ID length from 36 to 21 characters without sacrificing uniqueness guarantees.
+
+> For there to be a one in a billion chance of duplication, 103 trillion version 4 IDs must be generated.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="118 bytes" icon="feather">
+    The `nanoid` export weighs just 118 bytes (minified and brotlied) with zero
+    runtime dependencies. Bundle size is enforced by Size Limit on every
+    release.
+  </Card>
+  <Card title="Cryptographically secure" icon="shield-check">
+    Uses `crypto` in Node.js and the Web Crypto API in browsers — both backed by
+    hardware random generators. `Math.random()` is never used.
+  </Card>
+  <Card title="URL-friendly alphabet" icon="link">
+    The default alphabet (`A-Za-z0-9_-`) contains only characters that are safe
+    in URLs and filenames without encoding. No Base64 padding or percent-encoding
+    required.
+  </Card>
+  <Card title="Customizable" icon="sliders">
+    Override the alphabet, ID length, or random bytes source with
+    `customAlphabet` and `customRandom`. Alphabet must be 256 symbols or fewer.
+  </Card>
+  <Card title="Portable" icon="globe">
+    Nano ID has been ported to over 20 programming languages including Go, Rust,
+    Python, Swift, Kotlin, and more — enabling consistent ID generation across
+    client and server.
+  </Card>
+  <Card title="Uniform distribution" icon="chart-bar">
+    Uses a bias-correction algorithm to ensure every character in the alphabet
+    has an equal probability of appearing in the generated ID.
+  </Card>
+</CardGroup>
+
+## Comparison with UUID
+
+Nano ID is most comparable to UUID v4 (random-based). Both have a similar
+collision probability (~126 random bits), but Nano ID differs in two important
+ways:
+
+| | Nano ID | UUID v4 |
+|---|---|---|
+| Default length | 21 characters | 36 characters |
+| Alphabet | `A-Za-z0-9_-` (64 chars) | `0-9a-f` + hyphens (16 chars) |
+| Package size | 118 bytes | 423 bytes (`uuid/v4`) |
+| URL-safe | Yes (no encoding needed) | No (hyphens are safe, but length is wasteful) |
+
+The larger alphabet lets Nano ID pack the same number of random bits into fewer
+characters. The smaller package size means less impact on your bundle.
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install Nano ID via npm, JSR, or CDN. Covers ESM, CommonJS, and browser
+    environments.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Generate your first ID in minutes with step-by-step examples.
+  </Card>
+</CardGroup>

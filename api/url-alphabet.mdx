@@ -1,0 +1,67 @@
+---
+title: 'urlAlphabet'
+description: 'The 64-character URL-safe alphabet string used by nanoid by default.'
+---
+
+`urlAlphabet` is a string constant containing the 64 URL-safe characters that `nanoid` uses by default. Export it when you need to pass the standard alphabet to [`customRandom`](/api/custom-random) or use it as a reference for your own alphabet composition.
+
+## Value
+
+```js
+'useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict'
+```
+
+This string contains exactly 64 characters from the set `A-Za-z0-9_-`.
+
+## Import
+
+```js
+import { urlAlphabet } from 'nanoid'
+```
+
+## Usage
+
+### With `customRandom`
+
+Supply your own random byte source while keeping the standard URL-safe character set:
+
+```js
+import { customRandom, urlAlphabet } from 'nanoid'
+
+// Provide your own `random` implementation
+const nanoid = customRandom(urlAlphabet, 10, random)
+nanoid() //=> "Uakgb_J5m9"
+```
+
+### As a starting point for alphabet composition
+
+Inspect or slice `urlAlphabet` when building a derived character set:
+
+```js
+import { urlAlphabet } from 'nanoid'
+
+// Remove hyphens and underscores for systems that only accept alphanumeric IDs
+const alphanumeric = urlAlphabet.replace(/[-_]/g, '')
+```
+
+## URL safety
+
+Every character in `urlAlphabet` is in the unreserved character set defined by [RFC 3986](https://datatracker.ietf.org/doc/html/rfc3986#section-2.3). IDs built from this alphabet can appear in:
+
+- URL path segments
+- Query string values
+- Fragment identifiers
+- Filenames
+
+without any percent-encoding.
+
+## Character ordering
+
+The character order is optimised for compression. Substrings within the value appear in the gzip and brotli default dictionaries, which reduces the overhead of transmitting this constant in bundled JavaScript:
+
+- gzip references: `'use`, `andom`, `rict'`
+- brotli dictionary references: `-26T`, `1983`, `40px`, `75px`, `bush`, `jack`, `mind`, `very`, `wolf`
+
+<Note>
+  `urlAlphabet` is also available as a module-level variable inside `nanoid/non-secure` (not exported, but used internally). The value is identical in both modules.
+</Note>

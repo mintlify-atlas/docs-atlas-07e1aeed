@@ -1,80 +1,144 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quickstart
+description: Generate your first Nano ID in minutes. This guide walks through installation, basic usage, custom sizes, and custom alphabets.
 ---
 
-## Get started in three steps
+## Prerequisites
 
-Get your documentation site running locally and make your first customization.
+- Node.js `^18 || >=20`
+- A project with `"type": "module"` in `package.json` (or use `.mjs` files)
 
-### Step 1: Set up your local environment
+## Steps
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+<Steps>
+  <Step title="Install Nano ID">
+    Add Nano ID to your project:
 
-### Step 2: Deploy your changes
+    ```bash
+    npm install nanoid
+    ```
+  </Step>
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+  <Step title="Generate a basic ID">
+    Import `nanoid` and call it. By default it returns a 21-character
+    URL-friendly string using the alphabet `A-Za-z0-9_-`.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```js
+    import { nanoid } from 'nanoid'
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+    const id = nanoid()
+    console.log(id) //=> "V1StGXR8_Z5jdHi6B-myT"
+    ```
 
-### Step 3: Go live
+    The 21-character length gives a collision probability similar to UUID v4
+    (126 random bits). The ID is safe to use directly in URLs, filenames, and
+    database keys without any encoding.
+  </Step>
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+  <Step title="Generate a shorter ID">
+    Pass a `size` argument to control the length. Shorter IDs have a higher
+    collision probability — adjust size based on how many IDs you expect to
+    generate.
+
+    ```js
+    import { nanoid } from 'nanoid'
+
+    const shortId = nanoid(10)
+    console.log(shortId) //=> "IRFa-VaY2b"
+    ```
+
+    <Tip>
+      Use the [ID collision probability calculator](https://zelark.github.io/nano-id-cc/)
+      to find a safe size for your use case.
+    </Tip>
+  </Step>
+
+  <Step title="Use a custom alphabet">
+    `customAlphabet` returns a new generator function with your own character
+    set and default size. The alphabet must contain 256 symbols or fewer.
+
+    ```js
+    import { customAlphabet } from 'nanoid'
+
+    const nanoid = customAlphabet('1234567890abcdef', 10)
+
+    console.log(nanoid()) //=> "4f90d13a42"
+    ```
+
+    You can also override the size at call time:
+
+    ```js
+    console.log(nanoid(5)) //=> "f01a2"
+    ```
+
+    To use the same URL-safe alphabet as the default generator but with a
+    different size, import `urlAlphabet`:
+
+    ```js
+    import { customAlphabet, urlAlphabet } from 'nanoid'
+
+    // urlAlphabet is "useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict"
+    const nanoid = customAlphabet(urlAlphabet, 10)
+
+    console.log(nanoid()) //=> "Uakgb_J5m9"
+    ```
+  </Step>
+</Steps>
+
+## Complete example
+
+The following script demonstrates all three usage patterns together:
+
+```js id-examples.mjs
+import { nanoid, customAlphabet, urlAlphabet } from 'nanoid'
+
+// Default: 21-character URL-safe ID
+const defaultId = nanoid()
+console.log('Default ID:    ', defaultId) // e.g. "V1StGXR8_Z5jdHi6B-myT"
+
+// Custom size: 10-character URL-safe ID
+const shortId = nanoid(10)
+console.log('Short ID:      ', shortId)   // e.g. "IRFa-VaY2b"
+
+// Custom alphabet: lowercase hex, 10 characters
+const hexId = customAlphabet('1234567890abcdef', 10)
+console.log('Hex ID:        ', hexId())   // e.g. "4f90d13a42"
+
+// Custom alphabet with urlAlphabet, override size at call time
+const urlId = customAlphabet(urlAlphabet, 21)
+console.log('URL alphabet ID:', urlId())  // e.g. "Uakgb_J5m9g-0JDMbcJqL"
+```
+
+Run it:
+
+```bash
+node id-examples.mjs
+```
+
+## TypeScript
+
+Nano ID ships with TypeScript types. You can cast the return value to an opaque
+type for additional type safety:
+
+```ts
+import { nanoid } from 'nanoid'
+
+declare const userIdBrand: unique symbol
+type UserId = string & { [userIdBrand]: true }
+
+// Explicit type parameter:
+const id = nanoid<UserId>()
+```
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
-
 <CardGroup cols={2}>
-
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn what Nano ID is, how it compares to UUID, and why it is a good choice
+    for your project.
+  </Card>
+  <Card title="Installation" icon="download" href="/installation">
+    Full installation guide covering CommonJS, JSR, CDN, and browser bundler
+    environments.
+  </Card>
 </CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>

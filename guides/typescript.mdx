@@ -1,0 +1,75 @@
+---
+title: "TypeScript"
+description: "Nano ID ships with TypeScript types and supports branded (opaque) ID types to catch ID mismatches at compile time."
+---
+
+Nano ID ships with TypeScript type definitions. No separate `@types/nanoid` package is needed — types are included in the main package.
+
+## Branded (opaque) types
+
+Nano ID supports a generic type parameter on `nanoid` and `customAlphabet`, letting you create **branded types** — string types that TypeScript treats as distinct even though they are all `string` at runtime. This lets the compiler catch bugs where, for example, a `UserId` is accidentally passed where a `PostId` is expected.
+
+The type signatures are:
+
+```ts
+function nanoid<Type extends string>(size?: number): Type
+function customAlphabet<Type extends string>(alphabet: string, defaultSize?: number): (size?: number) => Type
+```
+
+<Tip>
+  The branded type pattern uses a `unique symbol` to create a nominal type out of `string`. TypeScript's structural type system would otherwise treat all `string` aliases as interchangeable, so the symbol acts as a compile-time-only tag that makes each ID type distinct.
+</Tip>
+
+## Example: branded user IDs
+
+```ts
+import { nanoid } from 'nanoid'
+
+declare const userIdBrand: unique symbol
+type UserId = string & { [userIdBrand]: true }
+
+// Explicit type parameter — tells TypeScript this call produces a UserId
+mockUser(nanoid<UserId>())
+
+interface User {
+  id: UserId
+  name: string
+}
+
+const user: User = {
+  // TypeScript automatically infers UserId from the field type
+  id: nanoid(),
+  name: 'Alice'
+}
+```
+
+When the `id` field is typed as `UserId`, TypeScript infers the correct branded type from context — you do not need to write `nanoid<UserId>()` everywhere. The explicit type parameter is useful when there is no context to infer from, such as passing an ID directly to a function.
+
+## Example: branded IDs with `customAlphabet`
+
+`customAlphabet` accepts the same generic type parameter:
+
+```ts
+import { customAlphabet } from 'nanoid'
+
+declare const postIdBrand: unique symbol
+type PostId = string & { [postIdBrand]: true }
+
+const generatePostId = customAlphabet<PostId>('abcdef', 10)
+const postId = generatePostId()
+// postId is typed as PostId, not plain string
+```
+
+## Catching mismatches at compile time
+
+Once your ID types are branded, TypeScript will reject any attempt to mix them up:
+
+```ts
+function getPost(id: PostId): Promise<Post> { /* ... */ }
+
+const userId = nanoid<UserId>()
+getPost(userId)
+// Error: Argument of type 'UserId' is not assignable to parameter of type 'PostId'
+```
+
+This makes it much harder to accidentally pass the wrong kind of ID to a function, database query, or API call.

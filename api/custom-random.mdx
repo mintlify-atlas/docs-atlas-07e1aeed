@@ -1,0 +1,118 @@
+---
+title: 'customRandom & random'
+description: 'Build an ID generator with a fully custom alphabet and random byte source, or use the built-in hardware random helper.'
+---
+
+This page covers two related low-level exports: `customRandom` and `random`.
+
+- **`customRandom`** — the lowest-level ID generator factory. Wires together an alphabet, a default size, and a custom random byte generator into a reusable function. Use it when you need a seed-based, deterministic, or non-standard randomness source.
+- **`random`** — the built-in hardware random byte helper used internally by `nanoid` and `customAlphabet`. Export it when you need to pass the native entropy source to `customRandom`.
+
+## Signature
+
+```ts
+function customRandom<Type extends string>(
+  alphabet: string,
+  size: number,
+  random: (bytes: number) => Uint8Array
+): (size?: number) => Type
+```
+
+## Parameters
+
+<ParamField path="alphabet" type="string" required>
+  The character set to draw from. Must contain **256 characters or fewer** (see warning below).
+</ParamField>
+
+<ParamField path="size" type="number" required>
+  Default number of characters in each generated ID.
+</ParamField>
+
+<ParamField path="random" type="(bytes: number) => Uint8Array" required>
+  A callback that receives a byte count and must return a `Uint8Array` of exactly that length filled with random (or pseudo-random) values. Each byte should be in the range `0–255`.
+</ParamField>
+
+## Return value
+
+<ResponseField name="" type="(size?: number) => string">
+  A generator function. Calling it produces a new ID. Pass an optional `size` to override the default length for that call.
+</ResponseField>
+
+## Usage
+
+### Seed-based generator
+
+Use a seeded pseudo-random number generator (PRNG) to produce reproducible IDs — useful in tests or procedurally generated content:
+
+```js
+import { customRandom } from 'nanoid'
+import seedrandom from 'seedrandom'
+
+const seed = 'my-deterministic-seed'
+const rng = seedrandom(seed)
+
+const nanoid = customRandom('abcdef', 10, size => {
+  return (new Uint8Array(size)).map(() => 256 * rng())
+})
+
+nanoid() //=> "fbaefaadeb"
+```
+
+### Combining with `urlAlphabet` and the built-in `random`
+
+Keep the default URL-safe character set and hardware entropy source while still using `customRandom` for full control over the generator:
+
+```js
+import { customRandom, urlAlphabet, random } from 'nanoid'
+
+const nanoid = customRandom(urlAlphabet, 10, random)
+nanoid() //=> "Uakgb_J5m9"
+```
+
+## How the `random` callback is called
+
+Nano ID uses bitmask-based rejection sampling to convert raw bytes into alphabet indices. It may call your `random` function multiple times per ID if sampled bytes fall outside the usable range. For best performance, return a buffer larger than `size` — the internal step calculation already accounts for this when using the built-in `random` helper.
+
+<Warning>
+  Seed-based generators are **not guaranteed to produce the same output across Nano ID versions**. Internal changes to the bitmask calculation or step size can alter how bytes are consumed, producing different IDs for the same seed. Pin your Nano ID version if reproducibility between releases is required.
+</Warning>
+
+---
+
+## `random`
+
+`random` is the hardware random byte generator used internally by `nanoid` and `customAlphabet`. Export it when you need to pass Nano ID's native entropy source to `customRandom`.
+
+### Signature
+
+```ts
+function random(bytes: number): Uint8Array
+```
+
+### Parameters
+
+<ParamField path="bytes" type="number" required>
+  Number of random bytes to generate.
+</ParamField>
+
+### Return value
+
+<ResponseField name="" type="Uint8Array">
+  A `Uint8Array` of the requested length filled with cryptographically secure random bytes sourced from the hardware random generator.
+</ResponseField>
+
+### Implementation
+
+In Node.js, `random` reads from an internal pool filled by `webcrypto.getRandomValues`. The pool is pre-filled at 128× the requested size to amortise system call overhead across many calls.
+
+In browsers, `random` calls `crypto.getRandomValues(new Uint8Array(bytes))` directly (no pool — the browser build omits it to stay tiny).
+
+### Example
+
+```js
+import { customRandom, random, urlAlphabet } from 'nanoid'
+
+// Equivalent to customAlphabet(urlAlphabet, 21)
+const nanoid = customRandom(urlAlphabet, 21, random)
+console.log(nanoid()) //=> "V1StGXR8_Z5jdHi6B-myT"
+```

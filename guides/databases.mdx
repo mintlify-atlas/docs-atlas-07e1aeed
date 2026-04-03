@@ -1,0 +1,67 @@
+---
+title: "Database Usage"
+description: "How to use Nano ID as a primary key or document ID in PouchDB, CouchDB, PostgreSQL, and MongoDB."
+---
+
+Nano ID works well as a primary key in most databases. Its 21-character default produces a collision probability comparable to UUID v4, while being shorter and URL-safe.
+
+Use the [Nano ID collision calculator](https://zelark.github.io/nano-id-cc/) to choose an appropriate ID length for your expected number of records.
+
+## PouchDB and CouchDB
+
+PouchDB and CouchDB reserve document IDs that begin with an underscore (`_`) for internal use. Because Nano ID's default alphabet includes `_` and it may appear as the first character, always add a static prefix to avoid conflicts:
+
+```js
+import { nanoid } from 'nanoid'
+
+db.put({
+  _id: 'id' + nanoid(),
+  // ...
+})
+```
+
+## PostgreSQL and other SQL databases
+
+Nano ID can replace auto-increment integers or UUIDs as a primary key. Use `VARCHAR(21)` (or the length matching your custom size) as the column type:
+
+```sql
+CREATE TABLE users (
+  id VARCHAR(21) PRIMARY KEY,
+  name TEXT NOT NULL
+);
+```
+
+```js
+import { nanoid } from 'nanoid'
+
+const userId = nanoid()
+await db.query('INSERT INTO users (id, name) VALUES ($1, $2)', [userId, 'Alice'])
+```
+
+Because the ID is generated in application code before the insert, you have the ID available immediately — no need to read it back from the database after the query.
+
+## MongoDB
+
+Nano ID works as a custom `_id` value in MongoDB, replacing the default `ObjectId`:
+
+```js
+import { nanoid } from 'nanoid'
+
+await collection.insertOne({
+  _id: nanoid(),
+  name: 'Alice'
+})
+```
+
+<Tip>
+  If your database restricts which characters are allowed in ID columns or fields, use `customAlphabet` to limit the alphabet to only the characters your database accepts:
+
+  ```js
+  import { customAlphabet } from 'nanoid'
+
+  // Only lowercase letters and digits — safe for any database
+  const nanoid = customAlphabet('abcdefghijklmnopqrstuvwxyz0123456789', 21)
+  ```
+
+  Check the [Nano ID collision calculator](https://zelark.github.io/nano-id-cc/) after changing the alphabet or size to verify the collision probability still meets your requirements.
+</Tip>

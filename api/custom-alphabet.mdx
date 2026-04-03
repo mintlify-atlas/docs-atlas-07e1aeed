@@ -1,0 +1,89 @@
+---
+title: 'customAlphabet'
+description: 'Create a nanoid-compatible generator that uses your own character set.'
+---
+
+`customAlphabet` returns a new ID generator function that draws characters from a custom alphabet instead of the default URL-safe set. The underlying random source is the same hardware generator used by [`nanoid`](/api/nanoid).
+
+## Signature
+
+```ts
+function customAlphabet<Type extends string>(
+  alphabet: string,
+  defaultSize?: number
+): (size?: number) => Type
+```
+
+## Parameters
+
+<ParamField path="alphabet" type="string" required>
+  The character set to draw from. Must not be empty and must contain **256 characters or fewer** (see warning below).
+</ParamField>
+
+<ParamField path="defaultSize" type="number" default="21">
+  Default length of generated IDs. Can be overridden on each individual call to the returned generator.
+</ParamField>
+
+## Return value
+
+<ResponseField name="" type="(size?: number) => string">
+  A generator function. Call it with an optional `size` to override the default length for that call.
+</ResponseField>
+
+## Usage
+
+### Hex IDs
+
+```js
+import { customAlphabet } from 'nanoid'
+
+const nanoid = customAlphabet('1234567890abcdef', 10)
+model.id = nanoid() //=> "4f90d13a42"
+```
+
+### Override size at call time
+
+The default size set when calling `customAlphabet` can be overridden when invoking the generator:
+
+```js
+import { customAlphabet } from 'nanoid'
+
+const nanoid = customAlphabet('1234567890abcdef', 10)
+model.id = nanoid(5) //=> "f01a2"
+```
+
+### Numeric-only IDs
+
+```js
+import { customAlphabet } from 'nanoid'
+
+const numericId = customAlphabet('0123456789', 8)
+numericId() //=> "53201047"
+```
+
+### TypeScript opaque types
+
+```ts
+import { customAlphabet } from 'nanoid'
+
+type OrderId = string & { readonly __brand: 'OrderId' }
+
+const generateOrderId = customAlphabet<OrderId>('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 12)
+const orderId = generateOrderId() // typed as OrderId
+```
+
+## Common alphabets
+
+The [`nanoid-dictionary`](https://github.com/CyberAP/nanoid-dictionary) package provides pre-built alphabet strings for common use cases (alphanumeric, numbers, lowercase, uppercase, hex, and more):
+
+```js
+import { customAlphabet } from 'nanoid'
+import { numbers, lowercase, nolookalikesSafe } from 'nanoid-dictionary'
+
+const numericId = customAlphabet(numbers, 6)
+const safeId = customAlphabet(nolookalikesSafe, 21)
+```
+
+<Warning>
+  The alphabet must contain **256 characters or fewer**. When the alphabet exceeds 256 characters the bitmask-based rejection sampling is no longer uniformly distributed, which breaks the security guarantee and introduces bias. This limit applies to both `customAlphabet` and [`customRandom`](/api/custom-random).
+</Warning>

@@ -1,0 +1,161 @@
+---
+title: Installation
+description: Install Nano ID in your project via npm, JSR, or CDN across ESM, CommonJS, Deno, Bun, and browser environments.
+---
+
+## Requirements
+
+Nano ID 5 requires **Node.js `^18 || >=20`**.
+
+## ESM (recommended)
+
+Nano ID is published as an ES module. Install it with your package manager:
+
+<CodeGroup>
+
+```bash npm
+npm install nanoid
+```
+
+```bash pnpm
+pnpm add nanoid
+```
+
+```bash yarn
+yarn add nanoid
+```
+
+</CodeGroup>
+
+Your project must use ES module syntax. Either set `"type": "module"` in `package.json`, or use the `.mjs` file extension for files that import Nano ID.
+
+```json package.json
+{
+  "type": "module"
+}
+```
+
+```js generate-id.mjs
+import { nanoid } from 'nanoid'
+
+console.log(nanoid()) // "V1StGXR8_Z5jdHi6B-myT"
+```
+
+## CommonJS
+
+Nano ID 5 is ESM-only. If your project uses `require()`, you have three options:
+
+<Tabs>
+  <Tab title="Node.js 22.12+">
+    Node.js 22.12 supports `require()` of ES modules out of the box. No flags or
+    configuration needed.
+
+    ```js app.cjs
+    const { nanoid } = require('nanoid')
+
+    console.log(nanoid())
+    ```
+  </Tab>
+  <Tab title="Node.js 20">
+    On Node.js 20, pass `--experimental-require-module` to enable `require()` of
+    ES modules.
+
+    ```bash
+    node --experimental-require-module app.cjs
+    ```
+
+    ```js app.cjs
+    const { nanoid } = require('nanoid')
+
+    console.log(nanoid())
+    ```
+  </Tab>
+  <Tab title="Node.js 18">
+    On Node.js 18, use a dynamic `import()` inside an async function.
+
+    ```js app.cjs
+    let nanoid
+    module.exports.createID = async () => {
+      if (!nanoid) ({ nanoid } = await import('nanoid'))
+      return nanoid() // => "V1StGXR8_Z5jdHi6B-myT"
+    }
+    ```
+  </Tab>
+  <Tab title="nanoid@3">
+    Nano ID 3.x is a CommonJS-compatible release that is still maintained.
+
+    ```bash npm
+    npm install nanoid@3
+    ```
+
+    ```js app.js
+    const { nanoid } = require('nanoid')
+
+    console.log(nanoid())
+    ```
+  </Tab>
+</Tabs>
+
+## JSR
+
+[JSR](https://jsr.io) is an open-governance package registry that works with
+Node.js, Deno, and Bun.
+
+<Tabs>
+  <Tab title="Node.js / Bun">
+    ```bash
+    npx jsr add @sitnik/nanoid
+    ```
+
+    ```js
+    import { nanoid } from '@sitnik/nanoid'
+
+    console.log(nanoid())
+    ```
+  </Tab>
+  <Tab title="Deno">
+    ```bash
+    deno add jsr:@sitnik/nanoid
+    ```
+
+    Or import directly without installing:
+
+    ```js
+    import { nanoid } from 'jsr:@sitnik/nanoid'
+
+    console.log(nanoid())
+    ```
+  </Tab>
+</Tabs>
+
+## CDN
+
+You can load Nano ID directly from jsDelivr without installing anything:
+
+```js
+import { nanoid } from 'https://cdn.jsdelivr.net/npm/nanoid/nanoid.js'
+
+console.log(nanoid())
+```
+
+<Warning>
+  CDN usage is intended for quick prototyping and experiments only. Do not use
+  CDN imports in production — they add network latency on every page load and
+  depend on CDN availability.
+</Warning>
+
+## Browser (bundler)
+
+When bundling with webpack, Rollup, Vite, or a similar tool, Nano ID
+automatically uses `index.browser.js` (via the `browser` field in
+`package.json`). This version calls `crypto.getRandomValues()` directly and
+has no Node.js dependencies.
+
+```js
+import { nanoid } from 'nanoid'
+
+// In a browser bundle this resolves to index.browser.js automatically.
+document.getElementById('id-output').textContent = nanoid()
+```
+
+No additional configuration is required.

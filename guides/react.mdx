@@ -1,0 +1,101 @@
+---
+title: "Using Nano ID with React"
+description: "Learn when and how to use Nano ID in React applications, including what to avoid and the right patterns for stable IDs."
+---
+
+React has a specific requirement for `key` props: they must be **stable between renders**. This makes `nanoid()` a poor choice for keys — calling it inside a render will generate a new ID on every render, causing React to unmount and remount every item in your list.
+
+## Do not use Nano ID for `key` props
+
+<Warning>
+  Do not call `nanoid()` directly inside a `.map()` to generate React keys. The key will change on every render, destroying and recreating DOM nodes unnecessarily and breaking React's reconciliation.
+
+  ```jsx
+  // DON'T DO THIS — key changes on every render
+  {todos.map(todo => (
+    <li key={nanoid()}>
+      {todo.text}
+    </li>
+  ))}
+  ```
+</Warning>
+
+## Use stable IDs from your data model
+
+If your data already has a stable identifier (from a database, API response, or state), use that as the key:
+
+```jsx
+const todoItems = todos.map((todo) =>
+  <li key={todo.id}>
+    {todo.text}
+  </li>
+)
+```
+
+## Fall back to array index
+
+If your items have no stable IDs, use the array index as the key. This is still not ideal (React cannot optimise reordering), but it is far better than generating a new ID on every render:
+
+```jsx
+const todoItems = todos.map((text, index) =>
+  <li key={index}>
+    {text}
+  </li>
+)
+```
+
+## Linking labels to inputs: use `useId`
+
+If you need a random ID to associate a `<label>` with an `<input>`, use React 18's built-in [`useId`](https://react.dev/reference/react/useId) hook. It produces a stable, server-safe ID that does not change between renders:
+
+```jsx
+import { useId } from 'react'
+
+function EmailField() {
+  const id = useId()
+  return (
+    <>
+      <label htmlFor={id}>Email</label>
+      <input id={id} type="email" />
+    </>
+  )
+}
+```
+
+## Good use cases for Nano ID in React
+
+Nano ID is a great fit in React when you need to **create an ID once** and store it, rather than computing it during render:
+
+- Generating a model ID before saving to a database or API:
+  ```js
+  import { nanoid } from 'nanoid'
+
+  async function createTodo(text) {
+    const todo = { id: nanoid(), text }
+    await api.post('/todos', todo)
+    return todo
+  }
+  ```
+
+- Creating a draft ID in component state (called once on mount, not on every render):
+  ```jsx
+  import { useState } from 'react'
+  import { nanoid } from 'nanoid'
+
+  function NewTodoForm() {
+    const [draftId] = useState(() => nanoid())
+    // draftId is stable for the lifetime of this component
+    return <input name={draftId} />
+  }
+  ```
+
+- Generating an ID as part of a form submission handler:
+  ```jsx
+  import { nanoid } from 'nanoid'
+
+  function handleSubmit(event) {
+    event.preventDefault()
+    const id = nanoid()
+    dispatch({ type: 'ADD_ITEM', payload: { id, ...formData } })
+  }
+  ```

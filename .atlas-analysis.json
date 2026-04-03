@@ -1,0 +1,70 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "Nano ID",
+  "projectDescription": "A tiny (118 bytes), secure, URL-friendly unique string ID generator for JavaScript with hardware random generation.",
+  "theme": "luma",
+  "primaryColor": "#7c7c7c",
+  "lightColor": "#0c0c0c",
+  "darkColor": "#bcbcbc",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "installation", "quickstart"]
+          },
+          {
+            "group": "API Reference",
+            "pages": [
+              "api/nanoid",
+              "api/custom-alphabet",
+              "api/custom-random",
+              "api/non-secure",
+              "api/url-alphabet"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/react",
+              "guides/react-native",
+              "guides/typescript",
+              "guides/databases",
+              "guides/cli"
+            ]
+          },
+          {
+            "group": "Concepts",
+            "pages": [
+              "concepts/security",
+              "concepts/comparison",
+              "concepts/other-languages"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Tiny bundle size — 118 bytes minified and brotlied with no dependencies",
+    "Cryptographically secure using hardware random generators (Web Crypto API / Node.js crypto)",
+    "URL-friendly alphabet (A-Za-z0-9_-) producing 21-character IDs by default",
+    "Customizable alphabet and ID size via customAlphabet and customRandom",
+    "Non-secure mode for environments without hardware random generators",
+    "CLI tool available via npx nanoid",
+    "TypeScript support with opaque type casting",
+    "Ported to 20+ programming languages"
+  ],
+  "publicApiSurface": [
+    "nanoid(size?: number): string",
+    "customAlphabet(alphabet: string, defaultSize?: number): (size?: number) => string",
+    "customRandom(alphabet: string, size: number, random: (bytes: number) => Uint8Array): (size?: number) => string",
+    "urlAlphabet: string",
+    "random(bytes: number): Uint8Array",
+    "nanoid/non-secure: nanoid(size?: number): string",
+    "nanoid/non-secure: customAlphabet(alphabet: string, defaultSize?: number): (size?: number) => string",
+    "CLI: npx nanoid [--size|-s <n>] [--alphabet|-a <chars>]"
+  ]
+}

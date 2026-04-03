@@ -1,0 +1,51 @@
+---
+title: "React Native"
+description: "How to use Nano ID in React Native and Expo projects by polyfilling the Web Crypto API."
+---
+
+React Native does not ship with a built-in cryptographically secure random generator — the Web Crypto API (`crypto.getRandomValues`) is not available by default. Nano ID relies on this API, so you need to install a polyfill before using it.
+
+## Install the polyfill
+
+The [`react-native-get-random-values`](https://github.com/LinusU/react-native-get-random-values) package patches the global `crypto` object so that Nano ID can work correctly. It supports plain React Native and **Expo starting with version 39.x**.
+
+<Steps>
+  <Step title="Install react-native-get-random-values">
+    Add the polyfill package to your project:
+
+    ```sh
+    npm install react-native-get-random-values
+    ```
+
+    For Expo managed workflow, no additional native linking is needed from version 39.x onwards. For bare React Native, follow the linking instructions in the [package README](https://github.com/LinusU/react-native-get-random-values).
+  </Step>
+
+  <Step title="Import the polyfill before Nano ID">
+    In your entry file (e.g. `index.js` or `App.js`), import the polyfill as the **first import** before anything that uses Nano ID:
+
+    ```js
+    import 'react-native-get-random-values'
+    import { nanoid } from 'nanoid'
+    ```
+
+    <Warning>
+      Import order matters. The polyfill must be imported before `nanoid` (or any module that imports `nanoid`). If `nanoid` is imported first, it will fail to find `crypto.getRandomValues` and throw an error.
+    </Warning>
+  </Step>
+
+  <Step title="Use Nano ID normally">
+    Once the polyfill is in place, Nano ID works exactly as it does in any other JavaScript environment:
+
+    ```js
+    import 'react-native-get-random-values'
+    import { nanoid } from 'nanoid'
+
+    const id = nanoid()
+    // => "V1StGXR8_Z5jdHi6B-myT"
+    ```
+  </Step>
+</Steps>
+
+## Expo compatibility
+
+The polyfill works with Expo **39.x and later**. If you are on an older version of Expo, upgrade to at least 39.x before following these steps.

@@ -1,0 +1,104 @@
+---
+title: "Security"
+description: "How Nano ID generates cryptographically secure, uniformly distributed IDs — and how to report vulnerabilities."
+---
+
+Nano ID is designed with security as a first-class concern. This page explains the three pillars of that design: unpredictability, uniform distribution, and transparency.
+
+## Unpredictability
+
+Nano ID never uses `Math.random()`. Instead it relies on cryptographically secure random sources:
+
+- **Node.js** — the `crypto` module (`webcrypto.getRandomValues`)
+- **Browsers** — the Web Crypto API (`window.crypto.getRandomValues`)
+
+Both sources draw from the operating system's entropy pool, which is seeded by unpredictable hardware events (interrupt timing, CPU jitter, etc.). This makes the output computationally infeasible to predict or reproduce without access to the generator's internal state.
+
+```js
+import { webcrypto as crypto } from 'node:crypto'
+
+// Nano ID sources randomness here — not from Math.random()
+crypto.getRandomValues(pool)
+```
+
+<Note>
+  `nanoid/non-secure` replaces the crypto source with `Math.random()` for environments that lack a hardware random generator. Never use it for security-sensitive IDs such as tokens, session identifiers, or API keys.
+</Note>
+
+## Uniformity
+
+A common mistake when building ID generators is reducing a random byte to an alphabet index with the modulo operator:
+
+```js
+// ❌ Biased — some characters appear more often than others
+id += alphabet[randomByte % alphabet.length]
+```
+
+When the alphabet size does not evenly divide 256, the characters at the low end of the alphabet get slightly more weight. This reduces effective entropy and creates a statistical bias that can be measured and exploited.
+
+### The bitmask algorithm
+
+Nano ID avoids this bias with a two-step approach:
+
+1. **Bitmask** — compute the smallest power-of-2 mask that covers the full alphabet, so every accepted byte maps to a valid index.
+2. **Rejection sampling** — discard any byte whose masked value falls outside the alphabet range, then try the next byte.
+
+```js
+// From index.js — calculates the bitmask for a given alphabet size
+let mask = (2 << (31 - Math.clz32((alphabet.length - 1) | 1))) - 1
+```
+
+What this expression does:
+
+- `(alphabet.length - 1) | 1` — ensures the value is at least 1 (handles single-character alphabets)
+- `Math.clz32(…)` — counts leading zeros in the 32-bit representation, giving the position of the highest set bit
+- `31 - Math.clz32(…)` — computes the exponent of the next power of 2
+- `(2 << exponent) - 1` — builds the bitmask (e.g., alphabet size 30 → mask `0b00011111` = 31)
+
+Any byte whose value exceeds the mask is simply rejected. Because accepted bytes are uniformly spread across the alphabet range, every character has an exactly equal probability of appearing at each position.
+
+The result is a flat distribution — confirmed by Nano ID's uniformity tests — where each character in the ID is chosen with equal probability regardless of alphabet size.
+
+### Entropy pooling for efficiency
+
+Every call to the OS entropy source has overhead. Nano ID batches requests using an internal pool:
+
+```js
+// From index.js
+const POOL_SIZE_MULTIPLIER = 128
+let pool, poolOffset
+
+function fillPool(bytes) {
+  if (!pool || pool.length < bytes) {
+    // Allocate a pool 128× larger than the immediate need
+    pool = Buffer.allocUnsafe(bytes * POOL_SIZE_MULTIPLIER)
+    crypto.getRandomValues(pool)
+    poolOffset = 0
+  } else if (poolOffset + bytes > pool.length) {
+    // Pool exhausted — refill in one syscall
+    crypto.getRandomValues(pool)
+    poolOffset = 0
+  }
+  poolOffset += bytes
+}
+```
+
+`POOL_SIZE_MULTIPLIER = 128` means a single entropy request services up to 128 subsequent `nanoid()` calls at the default size of 21 bytes. This keeps throughput high without compromising security.
+
+## Comparison with UUID v4
+
+UUID v4 carries 122 bits of random entropy in a 36-character string. Nano ID carries **126 bits** of entropy in only **21 characters**, thanks to its larger URL-safe alphabet (`A-Za-z0-9_-`, 64 symbols vs. UUID's hex + hyphens).
+
+Both achieve the same practical collision resistance: generating 103 trillion IDs produces roughly a one-in-a-billion chance of a duplicate.
+
+## Well-documented algorithm
+
+Every non-obvious decision in the source code is accompanied by an inline comment explaining why it was made. There are no magic numbers without explanation. This makes independent auditing straightforward.
+
+## Reporting vulnerabilities
+
+To report a security vulnerability, use the **Tidelift security contact**:
+
+[https://tidelift.com/security](https://tidelift.com/security)
+
+Tidelift coordinates the fix and responsible disclosure with the maintainer.

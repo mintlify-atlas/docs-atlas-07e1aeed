@@ -1,0 +1,75 @@
+---
+title: "CLI"
+description: "Generate Nano IDs directly from the terminal using npx nanoid, with options for custom size and alphabet."
+---
+
+Nano ID can be run from the command line without installing anything. All you need is Node.js.
+
+<Note>
+  Node.js must be installed on your system (`^18` or `>=20`). Verify with `node --version`.
+</Note>
+
+## Quick start
+
+<Steps>
+  <Step title="Run Nano ID with npx">
+    Use `npx` to run Nano ID without a global install. The first run will download the package automatically:
+
+    ```sh
+    $ npx nanoid
+    LZfXLFzPPR4NNrgjlWDxn
+    ```
+
+    This generates a 21-character URL-safe ID using the default alphabet (`A-Za-z0-9_-`).
+  </Step>
+
+  <Step title="Adjust the ID size">
+    Pass `--size` (or `-s`) to control how many characters are generated:
+
+    ```sh
+    $ npx nanoid --size 10
+    L3til0JS4z
+    ```
+  </Step>
+
+  <Step title="Use a custom alphabet">
+    Pass `--alphabet` (or `-a`) along with `--size` to restrict the characters used:
+
+    ```sh
+    $ npx nanoid --alphabet abc --size 15
+    bccbcabaabaccab
+    ```
+
+    `--size` is required when `--alphabet` is set.
+  </Step>
+</Steps>
+
+## Options reference
+
+| Option | Short | Description |
+|---|---|---|
+| `--size` | `-s` | Number of characters in the generated ID |
+| `--alphabet` | `-a` | Custom set of characters to use (requires `--size`) |
+| `--version` | `-v` | Print the installed Nano ID version |
+| `--help` | `-h` | Show usage information |
+
+## Full help output
+
+```sh
+$ npx nanoid --help
+Usage
+  $ nanoid [options]
+
+Options
+  -s, --size       Generated ID size
+  -a, --alphabet   Alphabet to use
+  -v, --version    Show version number
+  -h, --help       Show this help
+
+Examples
+  $ nanoid -s 15
+  S9sBF77U6sDB8Yg
+
+  $ nanoid --size 10 --alphabet abc
+  bcabababca
+```

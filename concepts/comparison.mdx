@@ -1,0 +1,91 @@
+---
+title: "Comparison"
+description: "How Nano ID compares to UUID v4 and other ID generation libraries in terms of entropy, size, performance, and use cases."
+---
+
+## Nano ID vs. UUID v4
+
+Nano ID and UUID v4 are both random-based ID generators with comparable security properties. The practical differences come down to size and encoding efficiency.
+
+### Entropy
+
+| Property | Nano ID | UUID v4 |
+| -------- | ------- | ------- |
+| Random bits | 126 | 122 |
+| Output length | 21 characters | 36 characters |
+| Alphabet size | 64 (`A-Za-z0-9_-`) | 16 (hex) + 4 hyphens |
+| URL-safe | Yes | No (requires encoding) |
+| Package size (minified + brotli) | 118 bytes | 423 bytes (`uuid/v4`) |
+
+Nano ID packs a similar amount of entropy into 21 characters instead of 36 because its alphabet is 4× larger (64 symbols vs. 16). The hyphens in a UUID carry no entropy and are pure formatting overhead.
+
+### Collision probability
+
+Both formats achieve the same practical collision resistance:
+
+> For there to be a one in a billion chance of duplication, 103 trillion version 4 IDs must be generated.
+
+<Info>
+  Use the [ID collision probability calculator](https://zelark.github.io/nano-id-cc/) to explore how alphabet size and ID length affect collision probability for your specific use case.
+</Info>
+
+### Code size
+
+Nano ID is **4× smaller** than the `uuid/v4` package:
+
+- Nano ID: **118 bytes** (minified and brotli-compressed)
+- `uuid/v4`: **423 bytes**
+
+This matters most in browser bundles where every byte counts.
+
+### When to choose each
+
+| Situation | Recommendation |
+| --------- | -------------- |
+| Smaller bundle size | Nano ID |
+| URL-safe IDs without encoding | Nano ID |
+| Custom alphabet (e.g., numeric-only) | Nano ID |
+| RFC 4122 compliance required | UUID v4 |
+| Interoperability with UUID-specific tooling or databases | UUID v4 |
+
+## Library comparison table
+
+| Library | Size | Secure | URL-safe | Customizable |
+| ------- | ---- | ------ | -------- | ------------ |
+| nanoid | 118 B | Yes | Yes | Yes |
+| uuid v4 | 423 B | Yes | No | No |
+| @lukeed/uuid | — | Yes | No | No |
+| uid/secure | — | Yes | No | No |
+| secure-random-string | — | Yes | No | Yes |
+| shortid | — | No | Yes | Partial |
+| nanoid/non-secure | — | No | Yes | Yes |
+
+## Benchmark
+
+The following results were measured on a Framework 13 7840U running Fedora 39 with Node.js 21.6.
+
+```
+crypto.randomUUID          7,619,041 ops/sec
+uuid v4                    7,436,626 ops/sec
+@napi-rs/uuid              4,730,614 ops/sec
+uid/secure                 4,729,185 ops/sec
+@lukeed/uuid               4,015,673 ops/sec
+nanoid                     3,693,964 ops/sec
+customAlphabet             2,799,255 ops/sec
+nanoid for browser           380,915 ops/sec
+secure-random-string         362,316 ops/sec
+uid-safe.sync                354,234 ops/sec
+shortid                       38,808 ops/sec
+
+Non-secure:
+uid                       11,872,105 ops/sec
+nanoid/non-secure          2,226,483 ops/sec
+rndm                       2,308,044 ops/sec
+```
+
+A few points worth noting from these numbers:
+
+- `crypto.randomUUID` and `uuid v4` are faster than `nanoid` because the default UUID output (hex + hyphens) requires less bitmask work — the hex alphabet evenly divides 256.
+- `nanoid for browser` is slower because it does not use the entropy pool optimisation (see [Security](/concepts/security)).
+- `shortid` is dramatically slower and is also non-secure; it should be avoided in new projects.
+- Non-secure generators (`uid`, `nanoid/non-secure`, `rndm`) are fastest because they use `Math.random()`, which is a simple PRNG with no syscall overhead.

@@ -1,0 +1,84 @@
+---
+title: 'nanoid'
+description: 'Generate a secure, URL-friendly unique string ID backed by hardware randomness.'
+---
+
+The `nanoid` function generates a cryptographically secure, URL-safe unique ID using the hardware random number generator available in Node.js (`node:crypto`) and browsers (Web Crypto API).
+
+## Signature
+
+```ts
+function nanoid<Type extends string>(size?: number): Type
+```
+
+## Parameters
+
+<ParamField path="size" type="number" default="21">
+  Number of characters in the generated ID. Defaults to `21`, which gives a collision probability similar to UUID v4.
+</ParamField>
+
+## Return value
+
+<ResponseField name="" type="string">
+  A random string drawn from the URL-safe alphabet `A-Za-z0-9_-` (64 characters). The returned value is a plain JavaScript string.
+</ResponseField>
+
+## Usage
+
+### Default ID (21 characters)
+
+```js
+import { nanoid } from 'nanoid'
+
+model.id = nanoid() //=> "V1StGXR8_Z5jdHi6B-myT"
+```
+
+### Custom size
+
+```js
+import { nanoid } from 'nanoid'
+
+nanoid(10) //=> "IRFa-VaY2b"
+nanoid(36) //=> "V1StGXR8_Z5jdHi6B-myT3k9QbFpqWd8nLMx"
+```
+
+### TypeScript opaque types
+
+The generic type parameter lets you brand the return type for stronger type safety:
+
+```ts
+import { nanoid } from 'nanoid'
+
+type UserId = string & { readonly __brand: 'UserId' }
+
+const userId = nanoid<UserId>() // typed as UserId, not plain string
+```
+
+## Alphabet
+
+`nanoid` uses the URL-safe alphabet exported as [`urlAlphabet`](/api/url-alphabet):
+
+```
+useandom-26T198340PX75pxJACKVERYMINDBUSHWOLF_GQZbfghjklqvwyzrict
+```
+
+This set of 64 characters (`A-Za-z0-9_-`) requires no percent-encoding in URLs, query strings, or filenames.
+
+## Security
+
+`nanoid` reads from a pooled random byte buffer filled by the hardware random generator:
+
+- **Node.js**: `webcrypto.getRandomValues` from `node:crypto`
+- **Browsers**: `crypto.getRandomValues` (Web Crypto API) via the browser build
+
+<Note>
+  The random pool is shared across calls and refilled in large batches (128× the requested byte count). This amortises the cost of each system call and keeps throughput high without sacrificing entropy quality.
+</Note>
+
+## Collision probability
+
+The default 21-character ID has a collision probability comparable to UUID v4. Use the [Nano ID collision probability calculator](https://zelark.github.io/nano-id-cc/) to model the probability for your specific ID length and generation rate.
+
+<Tip>
+  If you need a custom alphabet or a non-hardware random source, see [`customAlphabet`](/api/custom-alphabet) and [`customRandom`](/api/custom-random).
+</Tip>
